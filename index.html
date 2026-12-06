@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#174c48">
+  <meta name="description" content="方块鸡和折尺鸭的备菜游戏。点取食材，三件一组。">
+  <link rel="icon" href="data:,">
+  <title>谁说我不会做饭</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #174c48;
+      color: #153c37;
+      --ink: #153c37;
+      --paper: #ffedc6;
+      --red: #9d3623;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overscroll-behavior: none; }
+    main {
+      position: fixed;
+      inset: 0;
+      height: 100%; height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      display: grid;
+      justify-items: center;
+    }
+    .stage { width: 100%; height: 100%; min-height: 0; position: relative; background: #74b69f; }
+    @media (min-width: 600px), (orientation: landscape) {
+      .stage { width: min(100%, 60vh); width: min(100%, 60dvh); }
+    }
+    [hidden] { display: none !important; }
+    canvas {
+      display: block; width: 100%; height: 100%; outline: 0; touch-action: none;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .front {
+      position: absolute;
+      inset: 0;
+      padding: 9px;
+      overflow: auto;
+      background: repeating-linear-gradient(180deg, #216e63 0 13px, #ffe6a0 13px 26px);
+    }
+    .paper {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(18px, 4dvh, 40px) clamp(16px, 6vw, 31px) clamp(16px, 3.5dvh, 30px);
+      border: 1px solid #205d50;
+      background: var(--paper);
+    }
+    h1 { margin: 0; width: 100%; text-align: center; font-weight: 950; }
+    h1 span { display: block; color: var(--red); font-size: clamp(18px, 4.9vw, 24px); letter-spacing: .32em; text-indent: .32em; }
+    h1 strong { display: block; font-size: clamp(32px, calc(11.5vw + 4px), 56px); line-height: 1.14; letter-spacing: -.06em; }
+    .illustration {
+      display: block;
+      width: min(100%, 37vh, 360px);
+      width: min(100%, 39dvh, 360px);
+      height: auto;
+      margin: clamp(6px, 1.65dvh, 14px) 0;
+      mix-blend-mode: multiply;
+    }
+    .actions { width: min(100%, 360px); display: grid; gap: 10px; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible { outline: 3px solid #ab3f2c; outline-offset: 4px; }
+    .choice {
+      display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px;
+      min-height: 59px; padding: 7px 15px; text-align: left; line-height: 1.2;
+      border: 2px solid var(--ink); border-radius: 4px 6px 5px 3px;
+      background: #ffe6ac; box-shadow: 0 3px var(--ink);
+    }
+    .choice.primary { background: #174c48; color: #fff4cf; }
+    .choice:active { transform: translateY(2px); box-shadow: 0 1px var(--ink); }
+    .choice b { font-size: 18px; display: block; }
+    .choice small { font-size: 13px; display: block; margin-top: 3px; }
+    .choice .number {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      font-size: 18px; font-weight: 900; border-radius: 50%;
+      background: #f8c865; color: #263c34; border: 1px dashed currentColor;
+    }
+    .hint { margin: 15px 0 0; font-size: 14px; text-align: center; }
+    #loading { background: var(--paper); }
+    #loading .paper {
+      min-height: 100%; padding-inline: 28px; border: 0; gap: 15px;
+    }
+    #loading .illustration { width: min(100%, 34dvh, 280px); margin: 0; }
+    .phase { text-align: center; margin: 0; font-size: 18px; font-weight: 850; line-height: 1.5; }
+    .progress-row {
+      display: grid; grid-template-columns: 1fr 44px; gap: 11px; align-items: center;
+      width: min(100%, 272px);
+    }
+    progress {
+      appearance: none; -webkit-appearance: none; width: 100%; height: 15px;
+      border: 1.5px solid var(--ink); border-radius: 2px; overflow: hidden;
+      background: #f6dba6; color: #af4127;
+    }
+    progress::-webkit-progress-bar { background: #f6dba6; }
+    progress::-webkit-progress-value {
+      background: repeating-linear-gradient(-45deg, #b33e25 0 7px, #d1693d 7px 14px);
+    }
+    progress::-moz-progress-bar { background: #aa3d26; }
+    output { font: 750 14px ui-monospace, monospace; text-align: right; }
+    .recovery { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .recovery button { min-height: 45px; padding: 8px 15px; border: 1.5px solid var(--ink); border-radius: 3px; background: #ffefc4; }
+    .recovery button:first-child { background: #174c48; color: #fff4cf; }
+    @media (max-height: 610px) {
+      .paper { padding-top: 12px; padding-bottom: 14px; }
+      .choice { min-height: 51px; }
+      .illustration { width: min(100%, 36dvh); margin-block: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <main><div class="stage">
+    <canvas id="unity-canvas" tabindex="-1" aria-label="谁说我不会做饭，游戏画面" hidden></canvas>
+    <section class="front" id="start-menu" aria-label="主菜单">
+      <div class="paper">
+        <h1 aria-label="谁说我不会做饭"><span aria-hidden="true">谁说我</span><strong aria-hidden="true">不会做饭</strong></h1>
+        <img class="illustration" src="kitchen-cover.webp" alt="" width="800" height="1000" decoding="async">
+        <div class="actions">
+          <button class="choice primary" data-level="1" type="button">
+            <span class="number" aria-hidden="true">一</span><span><b>第一关 · 番茄炒蛋</b><small>上手备菜</small></span>
+          </button>
+          <button class="choice" data-level="2" type="button">
+            <span class="number" aria-hidden="true">二</span><span><b>第二关 · 开饭大挑战</b><small>限时清理大漏盆</small></span>
+          </button>
+        </div>
+        <p class="hint">点取食材，三件一组。</p>
+      </div>
+    </section>
+    <section class="front" id="loading" aria-label="游戏加载" hidden>
+      <div class="paper">
+        <img class="illustration" src="kitchen-cover.webp" alt="" width="800" height="1000" decoding="async">
+        <p class="phase" role="status" aria-live="polite">正在载入厨房</p>
+        <div class="progress-row">
+          <progress aria-label="加载进度" max="1" value="0"></progress>
+          <output aria-hidden="true">0%</output>
+        </div>
+        <div class="recovery" hidden>
+          <button id="retry" type="button">重新加载</button>
+          <button id="home" type="button">回主菜单</button>
+        </div>
+      </div>
+    </section>
+  </div></main>
+  <script>
+    const canvas = document.querySelector("#unity-canvas");
+    const menu = document.querySelector("#start-menu");
+    const cover = document.querySelector("#loading");
+    const progress = cover.querySelector("progress");
+    const progressRow = cover.querySelector(".progress-row");
+    const amount = cover.querySelector("output");
+    const status = cover.querySelector("[role=status]");
+    const recovery = cover.querySelector(".recovery");
+    let started = false;
+    let failed = false;
+
+    function goHome() {
+      const url = new URL(location.href);
+      url.searchParams.delete("level");
+      location.replace(url);
+    }
+    window.dinnerReturnToMenu = goHome;
+    document.querySelector("#home").onclick = goHome;
+    document.querySelector("#retry").onclick = () => location.reload();
+    window.addEventListener("popstate", () => { if (started) location.reload(); });
+
+    function showError(message) {
+      failed = true;
+      cover.hidden = false;
+      progressRow.hidden = true;
+      recovery.hidden = false;
+      status.textContent = message;
+    }
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    canvas.addEventListener("webglcontextlost", () => showError("画面已中断，请重新加载。"));
+
+    function launch(level, fromMenu) {
+      if (started) return;
+      started = true;
+      if (fromMenu) {
+        const url = new URL(location.href);
+        url.searchParams.set("level", level);
+        history.pushState(null, "", url);
+      }
+      menu.hidden = true;
+      cover.hidden = false;
+      canvas.hidden = false;
+      const loader = document.createElement("script");
+      loader.src = "b23dd96997961653e2825455633aac82.loader.js";
+      loader.onerror = () => showError("游戏文件没有载入。检查网络后可以重试。");
+      loader.onload = async () => {
+        try {
+          await createUnityInstance(canvas, {
+            dataUrl: "c7839e0ab021fffc78d536dd0a7b6d58.data.unityweb",
+            frameworkUrl: "aded22252164bf9cd25608ce7c34b448.framework.js.unityweb",
+            codeUrl: "130b7f62fa792be7b23e56b8ef6d6e4c.wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "DefaultCompany",
+            productName: "谁说我不会做饭",
+            productVersion: "1.0",
+            devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.85,
+              Math.sqrt(1100000 / Math.max(1, canvas.clientWidth * canvas.clientHeight))),
+            matchWebGLToCanvasSize: true,
+            showBanner(message, type) {
+              if (type === "error") showError("游戏启动失败，可以重试或用手机系统浏览器打开。");
+              console[type === "error" ? "error" : "warn"](message);
+            }
+          }, value => {
+            progress.value = Math.max(progress.value, value);
+            amount.value = Math.round(progress.value * 100) + "%";
+            if (!failed && progress.value > .89) status.textContent = "正在摆好食材";
+          });
+          if (!failed) {
+            cover.hidden = true;
+            canvas.focus({ preventScroll: true });
+          }
+        } catch (error) {
+          console.error(error);
+          showError(/WebGL|graphics/i.test(String(error))
+            ? "当前浏览器无法启动图形渲染，请用手机系统浏览器打开。"
+            : "加载中断，检查网络后可以重试。");
+        }
+      };
+      document.body.append(loader);
+    }
+
+    for (const button of menu.querySelectorAll("[data-level]")) {
+      button.addEventListener("click", () => launch(button.dataset.level, true));
+    }
+    const requested = new URLSearchParams(location.search).get("level");
+    if (requested === "1" || requested === "2") launch(requested, false);
+  </script>
+</body>
+</html>
