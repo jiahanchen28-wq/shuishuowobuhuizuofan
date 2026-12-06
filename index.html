@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#174c48">
   <meta name="description" content="方块鸡和折尺鸭的备菜游戏。点取食材，三件一组。">
+  <meta property="og:title" content="开饭！">
   <link rel="icon" href="data:,">
+  <link rel="preload" as="script" href="br-68bbcc00cdf5569c33fa.loader.js">
   <title>谁说我不会做饭</title>
   <style>
     :root {
@@ -156,8 +158,29 @@
     const amount = cover.querySelector("output");
     const status = cover.querySelector("[role=status]");
     const recovery = cover.querySelector(".recovery");
+    const buildFiles = {
+      dataUrl: "br-120a9e7b71c6e9f6eb3d.data.unityweb",
+      frameworkUrl: "br-bef7bea55ad66860c407.framework.js.unityweb",
+      codeUrl: "br-3aab7aefdf1ed8b9c093.wasm.unityweb"
+    };
+    const hashedFiles = new Set(Object.values(buildFiles).map(file => new URL(file, location.href).href));
+    const cacheKey = `dinner-loaded:${buildFiles.dataUrl}`;
     let started = false;
     let failed = false;
+
+    function preloadBuild() {
+      try {
+        if (localStorage.getItem(cacheKey)) return;
+      } catch {}
+      for (const file of hashedFiles) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "fetch";
+        link.crossOrigin = "anonymous";
+        link.href = file;
+        document.head.append(link);
+      }
+    }
 
     function goHome() {
       const url = new URL(location.href);
@@ -190,15 +213,15 @@
       menu.hidden = true;
       cover.hidden = false;
       canvas.hidden = false;
+      preloadBuild();
       const loader = document.createElement("script");
-      loader.src = "b23dd96997961653e2825455633aac82.loader.js";
+      loader.src = "br-68bbcc00cdf5569c33fa.loader.js";
       loader.onerror = () => showError("游戏文件没有载入。检查网络后可以重试。");
       loader.onload = async () => {
         try {
           await createUnityInstance(canvas, {
-            dataUrl: "c7839e0ab021fffc78d536dd0a7b6d58.data.unityweb",
-            frameworkUrl: "aded22252164bf9cd25608ce7c34b448.framework.js.unityweb",
-            codeUrl: "130b7f62fa792be7b23e56b8ef6d6e4c.wasm.unityweb",
+            ...buildFiles,
+            cacheControl: file => hashedFiles.has(new URL(file, location.href).href) ? "immutable" : "no-store",
             streamingAssetsUrl: "StreamingAssets",
             companyName: "DefaultCompany",
             productName: "谁说我不会做饭",
@@ -216,6 +239,7 @@
             if (!failed && progress.value > .89) status.textContent = "正在摆好食材";
           });
           if (!failed) {
+            try { localStorage.setItem(cacheKey, "1"); } catch {}
             cover.hidden = true;
             canvas.focus({ preventScroll: true });
           }
