@@ -84,6 +84,10 @@
       font-size: 18px; font-weight: 900; border-radius: 50%;
       background: #f8c865; color: #263c34; border: 1px dashed currentColor;
     }
+    .extra-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .choice.extra { display: block; min-height: 55px; padding: 8px; text-align: center; }
+    .choice.bonus { background: #fab456; }
+    .choice.garden { background: #b5d2a4; }
     .hint { margin: 15px 0 0; font-size: 14px; text-align: center; }
     #loading { background: var(--paper); }
     #loading .paper {
@@ -130,6 +134,10 @@
           <button class="choice" data-level="2" type="button">
             <span class="number" aria-hidden="true">二</span><span><b>第二关 · 开饭大挑战</b><small>限时清理大漏盆</small></span>
           </button>
+          <div class="extra-actions">
+            <button class="choice extra bonus" data-level="3" type="button"><b>热梗开饭夜</b><small>第三关 · 番外</small></button>
+            <button class="choice extra garden" data-level="4" type="button"><b>我的菜园</b><small>3D 家园</small></button>
+          </div>
         </div>
         <p class="hint">点取食材，三件一组。</p>
       </div>
@@ -159,9 +167,9 @@
     const status = cover.querySelector("[role=status]");
     const recovery = cover.querySelector(".recovery");
     const buildFiles = {
-      dataUrl: "br-120a9e7b71c6e9f6eb3d.data.unityweb",
-      frameworkUrl: "br-bef7bea55ad66860c407.framework.js.unityweb",
-      codeUrl: "br-3aab7aefdf1ed8b9c093.wasm.unityweb"
+      dataUrl: "br-4fe14864cc1af32ca220.data.unityweb",
+      frameworkUrl: "br-6f02fe2bcbc276d362a8.framework.js.unityweb",
+      codeUrl: "br-41c6ea6a17dc6a8f75d7.wasm.unityweb"
     };
     const hashedFiles = new Set(Object.values(buildFiles).map(file => new URL(file, location.href).href));
     const cacheKey = `dinner-loaded:${buildFiles.dataUrl}`;
@@ -257,7 +265,7 @@
       button.addEventListener("click", () => launch(button.dataset.level, true));
     }
     const requested = new URLSearchParams(location.search).get("level");
-    if (requested === "1" || requested === "2") launch(requested, false);
+    if (/^[1-4]$/.test(requested)) launch(requested, false);
   </script>
 </body>
 </html>
