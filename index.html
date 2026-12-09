@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#174c48">
   <meta name="description" content="方块鸡和折尺鸭的备菜游戏。点取食材，三件一组。">
   <meta property="og:title" content="开饭！">
+  <meta property="og:image" content="https://shuishuowobuhuizuofan.wuyi.pro/night-market-cover.webp">
   <link rel="icon" href="data:,">
   <link rel="preload" as="script" href="br-68bbcc00cdf5569c33fa.loader.js">
   <title>谁说我不会做饭</title>
@@ -43,7 +44,7 @@
       inset: 0;
       padding: 9px;
       overflow: auto;
-      background: repeating-linear-gradient(180deg, #216e63 0 13px, #ffe6a0 13px 26px);
+      background: #164b43;
     }
     .paper {
       min-height: 100%;
@@ -53,7 +54,7 @@
       justify-content: center;
       padding: clamp(18px, 4dvh, 40px) clamp(16px, 6vw, 31px) clamp(16px, 3.5dvh, 30px);
       border: 1px solid #205d50;
-      background: var(--paper);
+      background: #f8e7bc;
     }
     h1 { margin: 0; width: 100%; text-align: center; font-weight: 950; }
     h1 span { display: block; color: var(--red); font-size: clamp(18px, 4.9vw, 24px); letter-spacing: .32em; text-indent: .32em; }
@@ -64,7 +65,8 @@
       width: min(100%, 39dvh, 360px);
       height: auto;
       margin: clamp(6px, 1.65dvh, 14px) 0;
-      mix-blend-mode: multiply;
+      border: 1px solid #1b5146;
+      border-radius: 12px 12px 5px 5px;
     }
     .actions { width: min(100%, 360px); display: grid; gap: 10px; }
     button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
@@ -126,7 +128,7 @@
     <section class="front" id="start-menu" aria-label="主菜单">
       <div class="paper">
         <h1 aria-label="谁说我不会做饭"><span aria-hidden="true">谁说我</span><strong aria-hidden="true">不会做饭</strong></h1>
-        <img class="illustration" src="kitchen-cover.webp" alt="" width="800" height="1000" decoding="async">
+        <img class="illustration" src="night-market-cover.webp" alt="" width="720" height="788" decoding="async">
         <div class="actions">
           <button class="choice primary" data-level="1" type="button">
             <span class="number" aria-hidden="true">一</span><span><b>第一关 · 番茄炒蛋</b><small>上手备菜</small></span>
@@ -135,8 +137,8 @@
             <span class="number" aria-hidden="true">二</span><span><b>第二关 · 开饭大挑战</b><small>限时清理大漏盆</small></span>
           </button>
           <div class="extra-actions">
-            <button class="choice extra bonus" data-level="3" type="button"><b>热梗开饭夜</b><small>第三关 · 番外</small></button>
-            <button class="choice extra garden" data-level="4" type="button"><b>我的菜园</b><small>3D 家园</small></button>
+            <button class="choice extra bonus" data-level="3" type="button"><b>热梗开饭夜</b><small>牛来 · 奶娃 · 梗友</small></button>
+            <button class="choice extra garden" data-level="4" type="button"><b>我的菜园</b><small>播种 · 收获 · 扩地</small></button>
           </div>
         </div>
         <p class="hint">点取食材，三件一组。</p>
@@ -144,7 +146,7 @@
     </section>
     <section class="front" id="loading" aria-label="游戏加载" hidden>
       <div class="paper">
-        <img class="illustration" src="kitchen-cover.webp" alt="" width="800" height="1000" decoding="async">
+        <img class="illustration" src="night-market-cover.webp" alt="" width="720" height="788" decoding="async">
         <p class="phase" role="status" aria-live="polite">正在载入厨房</p>
         <div class="progress-row">
           <progress aria-label="加载进度" max="1" value="0"></progress>
@@ -167,9 +169,9 @@
     const status = cover.querySelector("[role=status]");
     const recovery = cover.querySelector(".recovery");
     const buildFiles = {
-      dataUrl: "br-4fe14864cc1af32ca220.data.unityweb",
-      frameworkUrl: "br-6f02fe2bcbc276d362a8.framework.js.unityweb",
-      codeUrl: "br-41c6ea6a17dc6a8f75d7.wasm.unityweb"
+      dataUrl: "br-2b75217b56267c2a00e2.data.unityweb",
+      frameworkUrl: "br-59aaadf5e82a970786e6.framework.js.unityweb",
+      codeUrl: "br-2ddea2aa54112f1ce35f.wasm.unityweb"
     };
     const hashedFiles = new Set(Object.values(buildFiles).map(file => new URL(file, location.href).href));
     const cacheKey = `dinner-loaded:${buildFiles.dataUrl}`;
@@ -196,6 +198,11 @@
       location.replace(url);
     }
     window.dinnerReturnToMenu = goHome;
+    window.dinnerOpenMode = level => {
+      const url = new URL(location.href);
+      url.searchParams.set("level", level);
+      location.assign(url);
+    };
     document.querySelector("#home").onclick = goHome;
     document.querySelector("#retry").onclick = () => location.reload();
     window.addEventListener("popstate", () => { if (started) location.reload(); });
